@@ -5,7 +5,7 @@
 // =====================================
 
 // ضعي رابط مشروعك هنا بين علامتي التنصيص
-const SUPABASE_URL = "https://mhfkuhlfbxumiinmwuvm.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://mhfkuhlfbxumiinmwuvm.supabase.co";
 
 // ضعي Publishable Key هنا بين علامتي التنصيص
 const SUPABASE_KEY = "sb_publishable_iDNiTWkCTvuyH3kUs1SDrQ_0mRiIOSr";
