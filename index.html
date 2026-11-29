@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eaf7ff">
+  <title>وَتيرة | خطتك تتغير.. وهدفك ما يتغير</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="header">
+    <h1>وَتيرة</h1>
+    <p>خطتك تتغير.. وهدفك ما يتغير</p>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <h2>أهلًا بك في وَتيرة 👋</h2>
+      <p>خطط دراستك بمرونة، وتابع تقدمك خطوة بخطوة.</p>
+    </section>
+
+    <section class="card">
+      <h2>إنشاء خطة جديدة</h2>
+
+      <label for="subject">اسم المادة</label>
+      <input id="subject" type="text" placeholder="مثال: الرياضيات">
+
+      <label for="lessons">عدد الدروس</label>
+      <input id="lessons" type="number" min="1" placeholder="عدد الدروس">
+
+      <label for="days">عدد أيام الخطة</label>
+      <input id="days" type="number" min="1" placeholder="عدد الأيام">
+
+      <button id="createPlan">إنشاء الخطة</button>
+    </section>
+
+    <section class="card">
+      <h2>خطتي</h2>
+      <div id="planContent">
+        لم يتم إنشاء خطة بعد.
+      </div>
+      <button id="savePlan">أنقذ خطتي</button>
+    </section>
+
+    <section class="card">
+      <h2>🌱 نبتة الإنجاز</h2>
+      <p id="progress">0% من الإنجاز</p>
+      <div id="plant">🌱</div>
+      <h3>🏅 أوسمتي</h3>
+      <div id="badges">ابدأ إنجاز مهامك لتحصل على الأوسمة!</div>
+    </section>
+  </main>
+
+  <footer>
+    <p>وَتيرة © 2026</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
