@@ -1,0 +1,112 @@
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #f7fcff, #e5f5ff);
+  color: #23445c;
+  line-height: 1.8;
+}
+
+.header {
+  background: linear-gradient(120deg, #1688d8, #8bd6ff);
+  color: white;
+  text-align: center;
+  padding: 35px 20px;
+  border-radius: 0 0 30px 30px;
+}
+
+.header h1 {
+  font-size: 38px;
+}
+
+.header p {
+  font-size: 15px;
+}
+
+.container {
+  width: 90%;
+  max-width: 850px;
+  margin: 30px auto;
+}
+
+.welcome {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  margin-bottom: 22px;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px rgba(22, 136, 216, 0.09);
+}
+
+.card h2 {
+  color: #167bc4;
+  margin-bottom: 15px;
+}
+
+label {
+  display: block;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  margin-top: 6px;
+  border: 1px solid #cce8fa;
+  border-radius: 12px;
+  font-size: 16px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #1688d8;
+}
+
+button {
+  background: #1688d8;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 22px;
+  margin-top: 18px;
+  width: 100%;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #116eae;
+}
+
+#plant {
+  font-size: 55px;
+  text-align: center;
+  margin: 10px;
+}
+
+#progress {
+  text-align: center;
+  color: #1688d8;
+  font-weight: bold;
+}
+
+#badges {
+  text-align: center;
+  margin-top: 10px;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #6d91a9;
+}
