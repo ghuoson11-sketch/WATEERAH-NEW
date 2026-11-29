@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,56 +6,124 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#eaf7ff">
   <title>وَتيرة | خطتك تتغير.. وهدفك ما يتغير</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
   <header class="header">
-    <h1>وَتيرة</h1>
+    <a class="logo" href="#">وَتيرة<span>.</span></a>
     <p>خطتك تتغير.. وهدفك ما يتغير</p>
   </header>
 
   <main class="container">
+
     <section class="welcome">
-      <h2>أهلًا بك في وَتيرة 👋</h2>
-      <p>خطط دراستك بمرونة، وتابع تقدمك خطوة بخطوة.</p>
+      <span class="eyebrow">مساحتك لتنظيم الدراسة</span>
+      <h1>ابدأ بخطوة، وأنجز <span>بمرونة.</span></h1>
+      <p>خطط دراستك بذكاء، وتابع تقدمك يومًا بعد يوم.</p>
     </section>
 
-    <section class="card">
-      <h2>إنشاء خطة جديدة</h2>
-
-      <label for="subject">اسم المادة</label>
-      <input id="subject" type="text" placeholder="مثال: الرياضيات">
-
-      <label for="lessons">عدد الدروس</label>
-      <input id="lessons" type="number" min="1" placeholder="عدد الدروس">
-
-      <label for="days">عدد أيام الخطة</label>
-      <input id="days" type="number" min="1" placeholder="عدد الأيام">
-
-      <button id="createPlan">إنشاء الخطة</button>
-    </section>
-
-    <section class="card">
-      <h2>خطتي</h2>
-      <div id="planContent">
-        لم يتم إنشاء خطة بعد.
+    <section class="auth-card" id="authSection">
+      <div class="card-heading">
+        <span class="icon">✦</span>
+        <h2 id="authTitle">أهلًا بك في وَتيرة</h2>
+        <p id="authDescription">سجّل دخولك وابدأ بتنظيم أهدافك.</p>
       </div>
-      <button id="savePlan">أنقذ خطتي</button>
+
+      <form id="authForm">
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" placeholder="name@example.com" required>
+
+        <label for="password">كلمة المرور</label>
+        <input id="password" type="password" placeholder="أدخل كلمة المرور" minlength="6" required>
+
+        <button type="submit" id="authSubmit" class="primary-btn">تسجيل الدخول</button>
+      </form>
+
+      <button type="button" id="googleBtn" class="google-btn">
+        المتابعة باستخدام Google
+      </button>
+
+      <p class="switch-text">
+        <span id="switchLabel">ليس لديك حساب؟</span>
+        <button type="button" id="switchAuth">إنشاء حساب</button>
+      </p>
+
+      <p id="authMessage" class="message" aria-live="polite"></p>
     </section>
 
-    <section class="card">
-      <h2>🌱 نبتة الإنجاز</h2>
-      <p id="progress">0% من الإنجاز</p>
-      <div id="plant">🌱</div>
-      <h3>🏅 أوسمتي</h3>
-      <div id="badges">ابدأ إنجاز مهامك لتحصل على الأوسمة!</div>
+    <section id="dashboard" hidden>
+      <div class="dashboard-heading">
+        <div>
+          <span class="eyebrow">لوحة التحكم</span>
+          <h2>أهلًا بعودتك!</h2>
+          <p>كل إنجاز صغير يقرّبك من هدفك.</p>
+        </div>
+        <button id="logoutBtn" class="logout-btn">تسجيل الخروج</button>
+      </div>
+
+      <div class="stats">
+        <article class="stat-card">
+          <span>خططي</span>
+          <strong id="plansCount">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>المهام المكتملة</span>
+          <strong id="completedCount">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>نسبة الإنجاز</span>
+          <strong id="progressPercent">0%</strong>
+        </article>
+      </div>
+
+      <section class="card plan-card">
+        <h2>إنشاء خطة جديدة</h2>
+        <p>قسّم أهدافك الدراسية إلى مهام يومية.</p>
+
+        <form id="planForm">
+          <label for="planTitle">اسم المادة أو الخطة</label>
+          <input id="planTitle" type="text" placeholder="مثال: الأحياء" required>
+
+          <label for="lessons">عدد الدروس</label>
+          <input id="lessons" type="number" min="1" max="200" placeholder="مثال: 12" required>
+
+          <label for="days">عدد أيام الخطة</label>
+          <input id="days" type="number" min="1" max="90" placeholder="مثال: 6" required>
+
+          <button type="submit" class="primary-btn">إنشاء خطتي</button>
+        </form>
+        <p id="planMessage" class="message" aria-live="polite"></p>
+      </section>
+
+      <section class="plans-section">
+        <div class="section-heading">
+          <h2>خططي الدراسية</h2>
+          <span>رحلتك نحو الإنجاز</span>
+        </div>
+        <div id="plansList"></div>
+      </section>
+
+      <section class="plant-card">
+        <div class="plant-icon">🌱</div>
+        <div>
+          <h3>نبتة إنجازك</h3>
+          <p>كل مهمة تنجزها تساعد نبتتك على النمو.</p>
+          <strong id="plantLevel">بداية رحلتك</strong>
+        </div>
+      </section>
     </section>
+
+    <footer>
+      <p>وَتيرة © 2026</p>
+      <p>خطتك تتغير.. وهدفك ما يتغير</p>
+    </footer>
+
   </main>
-
-  <footer>
-    <p>وَتيرة © 2026</p>
-  </footer>
 
   <script src="script.js"></script>
 </body>
