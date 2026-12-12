@@ -441,3 +441,30 @@ body {
 .container {
   background: transparent !important;
 }
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.edit-plan-btn,
+.delete-plan-btn {
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-plan-btn {
+  background: #eaf6ff;
+  color: #167bc4;
+  border: 1px solid #cce7fb;
+}
+
+.delete-plan-btn {
+  background: #fff1f1;
+  color: #c94b58;
+  border: 1px solid #f5d5d8;
+}
