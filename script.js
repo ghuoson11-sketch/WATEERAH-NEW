@@ -495,6 +495,7 @@ async function savePlan(plan) {
 // =====================================
 plansList.addEventListener("click", async event => {
   const button = event.target.closest("[data-rescue]");
+  alert("زر أنقذ خطتي يستجيب!");
   if (!button) return;
 
   const plan = plans.find(
