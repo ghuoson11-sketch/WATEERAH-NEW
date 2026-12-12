@@ -3,7 +3,7 @@
 // Supabase connection
 // =====================================
 const SUPABASE_URL = "https://mhfkuhlfbxumiinmwuvm.supabase.co";
-// أبقي مفتاحك الحالي هنا كما هو
+// ضعي مفتاح Publishable Key الحالي كما هو
 const SUPABASE_KEY = "sb_publishable_iDNiTWkCTvuyH3kUs1SDrQ_0mRiIOSr";
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -50,30 +50,31 @@ function makeId() {
     : `${Date.now()}-${Math.random()}`;
 }
 // =====================================
-// ترتيب الدروس حسب أرقامها
+// ترتيب الدروس
 // =====================================
 function getLessonNumber(task) {
   const match = String(task.title).match(/(\d+)\s*$/);
   return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
 }
 function sortTasksByLessonNumber(tasks) {
-  return [...tasks].sort((a, b) => {
-    return getLessonNumber(a) - getLessonNumber(b);
-  });
+  return [...tasks].sort((a, b) =>
+    getLessonNumber(a) - getLessonNumber(b)
+  );
 }
 // =====================================
 // توزيع الدروس بالتسلسل على الأيام
 // =====================================
 function distributeTasksInOrder(tasks, dayCount) {
+  const safeDayCount = Math.max(1, dayCount);
   const days = Array.from(
-    { length: dayCount },
+    { length: safeDayCount },
     (_, index) => ({
       day: index + 1,
       tasks: []
     })
   );
-  const baseCount = Math.floor(tasks.length / dayCount);
-  const extra = tasks.length % dayCount;
+  const baseCount = Math.floor(tasks.length / safeDayCount);
+  const extra = tasks.length % safeDayCount;
   let taskIndex = 0;
   days.forEach((day, index) => {
     const count = baseCount + (index < extra ? 1 : 0);
@@ -83,6 +84,15 @@ function distributeTasksInOrder(tasks, dayCount) {
     }
   });
   return days;
+}
+// =====================================
+// معرفة هل الخطة مكتملة
+// =====================================
+function isPlanCompleted(plan) {
+  const tasks = (plan.plan_data?.days || [])
+    .flatMap(day => day.tasks || []);
+  return tasks.length > 0 &&
+    tasks.every(task => task.completed === true);
 }
 // =====================================
 // التبديل بين الدخول وإنشاء الحساب
@@ -199,7 +209,7 @@ document.getElementById("logoutBtn")
     }
   });
 // =====================================
-// جلب الخطط الخاصة بالمستخدم
+// جلب الخطط وترتيب القديمة
 // =====================================
 async function loadPlans() {
   if (!currentUser) return;
@@ -212,6 +222,36 @@ async function loadPlans() {
     return;
   }
   plans = data || [];
+  // إصلاح ترتيب الخطط القديمة وحفظ الترتيب الجديد
+  for (const plan of plans) {
+    const oldDays = plan.plan_data?.days || [];
+    const allTasks = sortTasksByLessonNumber(
+      oldDays.flatMap(day => day.tasks || [])
+    );
+    const orderedDays = distributeTasksInOrder(
+      allTasks,
+      Math.max(oldDays.length, 1)
+    );
+    const oldOrder = oldDays.map(day =>
+      (day.tasks || []).map(task => task.id)
+    );
+    const newOrder = orderedDays.map(day =>
+      day.tasks.map(task => task.id)
+    );
+    if (JSON.stringify(oldOrder) !== JSON.stringify(newOrder)) {
+      const { error: updateError } = await db
+        .from("plans")
+        .update({
+          plan_data: { days: orderedDays },
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", plan.id)
+        .eq("user_id", currentUser.id);
+      if (!updateError) {
+        plan.plan_data = { days: orderedDays };
+      }
+    }
+  }
   renderPlans();
 }
 // =====================================
@@ -243,7 +283,6 @@ planForm.addEventListener("submit", async event => {
     );
     return;
   }
-  // إنشاء الدروس بالترتيب
   const tasks = Array.from(
     { length: lessonCount },
     (_, index) => ({
@@ -252,7 +291,6 @@ planForm.addEventListener("submit", async event => {
       completed: false
     })
   );
-  // توزيع متتابع وليس بالتناوب
   const days = distributeTasksInOrder(tasks, dayCount);
   showMessage(planMessage, "جارٍ حفظ خطتك...");
   const { error } = await db
@@ -274,13 +312,18 @@ planForm.addEventListener("submit", async event => {
   await loadPlans();
 });
 // =====================================
-// عرض الخطط والإحصائيات والنبتة
+// عرض الخطط والإنجازات والإحصائيات
 // =====================================
 function renderPlans() {
   plansList.innerHTML = "";
-  let totalTasks = 0;
-  let completedTasks = 0;
-  plans.forEach(plan => {
+  const activePlans = plans.filter(
+    plan => !isPlanCompleted(plan)
+  );
+  const completedPlans = plans.filter(
+    plan => isPlanCompleted(plan)
+  );
+  // عرض الخطط غير المكتملة فقط
+  activePlans.forEach(plan => {
     const days = plan.plan_data?.days || [];
     let taskHTML = "";
     days.forEach(day => {
@@ -288,23 +331,17 @@ function renderPlans() {
       taskHTML += `
         <div class="day-group">
           <h4>اليوم ${day.day}</h4>
-          ${tasks.map(task => {
-            totalTasks++;
-            if (task.completed) {
-              completedTasks++;
-            }
-            return `
-              <label class="task-row">
-                <input
-                  type="checkbox"
-                  data-plan="${escapeHTML(plan.id)}"
-                  data-task="${escapeHTML(task.id)}"
-                  ${task.completed ? "checked" : ""}
-                >
-                <span>${escapeHTML(task.title)}</span>
-              </label>
-            `;
-          }).join("")}
+          ${tasks.map(task => `
+            <label class="task-row">
+              <input
+                type="checkbox"
+                data-plan="${escapeHTML(plan.id)}"
+                data-task="${escapeHTML(task.id)}"
+                ${task.completed ? "checked" : ""}
+              >
+              <span>${escapeHTML(task.title)}</span>
+            </label>
+          `).join("")}
         </div>
       `;
     });
@@ -339,16 +376,35 @@ function renderPlans() {
     `;
     plansList.appendChild(planElement);
   });
-  document.getElementById("plansCount").textContent =
-    plans.length;
-  document.getElementById("completedCount").textContent =
-    completedTasks;
+  // رسالة عند عدم وجود خطط نشطة
+  if (activePlans.length === 0) {
+    plansList.innerHTML = `
+      <p class="empty-plans">
+        لا توجد خطط دراسية قيد التنفيذ حاليًا. ✨
+      </p>
+    `;
+  }
+  // حساب الإحصائيات من جميع الخطط
+  const allTasks = plans.flatMap(plan =>
+    (plan.plan_data?.days || [])
+      .flatMap(day => day.tasks || [])
+  );
+  const totalTasks = allTasks.length;
+  const completedTasks = allTasks.filter(
+    task => task.completed
+  ).length;
   const percentage = totalTasks
     ? Math.round(completedTasks / totalTasks * 100)
     : 0;
+  document.getElementById("plansCount").textContent =
+    activePlans.length;
+  document.getElementById("completedCount").textContent =
+    completedTasks;
   document.getElementById("progressPercent").textContent =
     `${percentage}%`;
+  // =====================================
   // نمو نبتة الإنجاز
+  // =====================================
   const plant = document.getElementById("plantLevel");
   const plantIcon = document.querySelector(".plant-icon");
   if (percentage === 100 && totalTasks > 0) {
@@ -367,6 +423,31 @@ function renderPlans() {
     plant.textContent = "ابدئي إنجاز مهامك لتنمو نبتتك ✨";
     plantIcon.textContent = "🌰";
   }
+  // =====================================
+  // عرض الخطط المكتملة في الإنجازات
+  // =====================================
+  const achievementsSection =
+    document.getElementById("achievementsSection");
+  let completedList =
+    document.getElementById("completedPlansList");
+  if (!completedList) {
+    completedList = document.createElement("div");
+    completedList.id = "completedPlansList";
+    achievementsSection.appendChild(completedList);
+  }
+  completedList.innerHTML = `
+    <h3>خططي المكتملة 🏆</h3>
+    ${
+      completedPlans.length
+        ? completedPlans.map(plan => `
+            <div class="completed-plan">
+              <span>${escapeHTML(plan.title)}</span>
+              <strong>مكتملة 100% 🏆</strong>
+            </div>
+          `).join("")
+        : `<p>لا توجد خطط مكتملة حتى الآن.</p>`
+    }
+  `;
 }
 // =====================================
 // تحديث إنجاز المهام
@@ -419,7 +500,6 @@ plansList.addEventListener("click", async event => {
   if (!plan) return;
   const days = plan.plan_data?.days || [];
   if (!days.length) return;
-  // جمع الدروس وترتيبها حسب رقم الدرس
   const allTasks = sortTasksByLessonNumber(
     days.flatMap(day => day.tasks || [])
   );
@@ -427,7 +507,6 @@ plansList.addEventListener("click", async event => {
     alert("رائع! أنجزتِ جميع مهام هذه الخطة. 🎉");
     return;
   }
-  // إعادة توزيع جميع الدروس بالتسلسل
   plan.plan_data.days = distributeTasksInOrder(
     allTasks,
     days.length
@@ -473,7 +552,6 @@ plansList.addEventListener("click", async event => {
   );
   if (!plan) return;
   const oldDays = plan.plan_data?.days || [];
-  // جمع الدروس وترتيبها قبل التعديل
   const allTasks = sortTasksByLessonNumber(
     oldDays.flatMap(day => day.tasks || [])
   );
@@ -508,19 +586,16 @@ plansList.addEventListener("click", async event => {
     alert("تأكدي من إدخال أعداد صحيحة، وعدد الأيام لا يتجاوز 90.");
     return;
   }
-  // لا نحذف أي درس مكتمل عند تقليل العدد
   const completedBeyondLimit = allTasks
     .slice(lessonCount)
     .some(task => task.completed);
   if (completedBeyondLimit) {
     alert(
-      "عدد الدروس أقل من موضع بعض المهام المكتملة. زيدي عدد الدروس للحفاظ على إنجازاتك."
+      "عدد الدروس أقل من المهام المكتملة. زيدي عدد الدروس للحفاظ على إنجازاتك."
     );
     return;
   }
-  // الاحتفاظ بالدروس الموجودة حسب ترتيبها
   const updatedTasks = allTasks.slice(0, lessonCount);
-  // إضافة دروس جديدة إذا زاد العدد
   while (updatedTasks.length < lessonCount) {
     updatedTasks.push({
       id: makeId(),
@@ -528,11 +603,9 @@ plansList.addEventListener("click", async event => {
       completed: false
     });
   }
-  // إعادة تسمية الدروس بالتسلسل
   updatedTasks.forEach((task, index) => {
     task.title = `الدرس ${index + 1}`;
   });
-  // توزيع متتابع على الأيام
   const updatedDays = distributeTasksInOrder(
     updatedTasks,
     dayCount
