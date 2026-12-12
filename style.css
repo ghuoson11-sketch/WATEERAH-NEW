@@ -424,38 +424,20 @@ footer {
   }
 }
 
-/* خلفية وَتيرة السماوية */
-html {
+/* خلفية وَتيرة الجديدة */
+html,
+body {
   min-height: 100%;
-  background: #f5faff;
+  background-color: #edf6ff !important;
 }
 body {
-  min-height: 100vh;
-  background:
-    radial-gradient(
-      circle at 100% 5%,
-      rgba(91, 174, 255, 0.22),
-      transparent 30%
-    ),
-    radial-gradient(
-      circle at 0% 45%,
-      rgba(128, 204, 255, 0.18),
-      transparent 32%
-    ),
-    radial-gradient(
-      circle at 85% 95%,
-      rgba(91, 174, 255, 0.15),
-      transparent 28%
-    ),
-    linear-gradient(
-      135deg,
-      #f1f8ff 0%,
-      #ffffff 48%,
-      #edf7ff 100%
-    );
+  background-image:
+    radial-gradient(ellipse at top right, #c9e5ff 0%, transparent 42%),
+    radial-gradient(ellipse at bottom left, #d8efff 0%, transparent 40%),
+    linear-gradient(135deg, #edf6ff 0%, #ffffff 50%, #e5f3ff 100%) !important;
   background-attachment: fixed;
 }
 .header,
 .container {
-  background: transparent;
+  background: transparent !important;
 }
