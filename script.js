@@ -3,6 +3,7 @@
 // Supabase connection
 // =====================================
 const SUPABASE_URL = "https://mhfkuhlfbxumiinmwuvm.supabase.co";
+// أبقي مفتاحك الحالي هنا كما هو
 const SUPABASE_KEY = "sb_publishable_iDNiTWkCTvuyH3kUs1SDrQ_0mRiIOSr";
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -47,6 +48,41 @@ function makeId() {
   return crypto.randomUUID
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random()}`;
+}
+// =====================================
+// ترتيب الدروس حسب أرقامها
+// =====================================
+function getLessonNumber(task) {
+  const match = String(task.title).match(/(\d+)\s*$/);
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+}
+function sortTasksByLessonNumber(tasks) {
+  return [...tasks].sort((a, b) => {
+    return getLessonNumber(a) - getLessonNumber(b);
+  });
+}
+// =====================================
+// توزيع الدروس بالتسلسل على الأيام
+// =====================================
+function distributeTasksInOrder(tasks, dayCount) {
+  const days = Array.from(
+    { length: dayCount },
+    (_, index) => ({
+      day: index + 1,
+      tasks: []
+    })
+  );
+  const baseCount = Math.floor(tasks.length / dayCount);
+  const extra = tasks.length % dayCount;
+  let taskIndex = 0;
+  days.forEach((day, index) => {
+    const count = baseCount + (index < extra ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      day.tasks.push(tasks[taskIndex]);
+      taskIndex++;
+    }
+  });
+  return days;
 }
 // =====================================
 // التبديل بين الدخول وإنشاء الحساب
@@ -207,20 +243,17 @@ planForm.addEventListener("submit", async event => {
     );
     return;
   }
-  const days = Array.from(
-    { length: dayCount },
+  // إنشاء الدروس بالترتيب
+  const tasks = Array.from(
+    { length: lessonCount },
     (_, index) => ({
-      day: index + 1,
-      tasks: []
+      id: makeId(),
+      title: `الدرس ${index + 1}`,
+      completed: false
     })
   );
-  for (let i = 0; i < lessonCount; i++) {
-    days[i % dayCount].tasks.push({
-      id: makeId(),
-      title: `الدرس ${i + 1}`,
-      completed: false
-    });
-  }
+  // توزيع متتابع وليس بالتناوب
+  const days = distributeTasksInOrder(tasks, dayCount);
   showMessage(planMessage, "جارٍ حفظ خطتك...");
   const { error } = await db
     .from("plans")
@@ -386,27 +419,24 @@ plansList.addEventListener("click", async event => {
   if (!plan) return;
   const days = plan.plan_data?.days || [];
   if (!days.length) return;
-  const pendingTasks = days.flatMap(day =>
-    (day.tasks || []).filter(task => !task.completed)
+  // جمع الدروس وترتيبها حسب رقم الدرس
+  const allTasks = sortTasksByLessonNumber(
+    days.flatMap(day => day.tasks || [])
   );
-  if (!pendingTasks.length) {
+  if (!allTasks.some(task => !task.completed)) {
     alert("رائع! أنجزتِ جميع مهام هذه الخطة. 🎉");
     return;
   }
-  const completedByDay = days.map(day =>
-    (day.tasks || []).filter(task => task.completed)
+  // إعادة توزيع جميع الدروس بالتسلسل
+  plan.plan_data.days = distributeTasksInOrder(
+    allTasks,
+    days.length
   );
-  const updatedDays = days.map((day, index) => ({
-    day: index + 1,
-    tasks: [...completedByDay[index]]
-  }));
-  pendingTasks.forEach((task, index) => {
-    updatedDays[index % updatedDays.length].tasks.push(task);
-  });
-  plan.plan_data.days = updatedDays;
   button.disabled = true;
   const saved = await savePlan(plan);
-  if (!saved) button.disabled = false;
+  if (!saved) {
+    button.disabled = false;
+  }
 });
 // =====================================
 // حذف خطة دراسية
@@ -443,12 +473,9 @@ plansList.addEventListener("click", async event => {
   );
   if (!plan) return;
   const oldDays = plan.plan_data?.days || [];
-  const allTasks = oldDays.flatMap(day => day.tasks || []);
-  const completedTasks = allTasks.filter(
-    task => task.completed
-  );
-  const pendingTasks = allTasks.filter(
-    task => !task.completed
+  // جمع الدروس وترتيبها قبل التعديل
+  const allTasks = sortTasksByLessonNumber(
+    oldDays.flatMap(day => day.tasks || [])
   );
   const newTitle = prompt(
     "اكتبي اسم الخطة:",
@@ -481,17 +508,19 @@ plansList.addEventListener("click", async event => {
     alert("تأكدي من إدخال أعداد صحيحة، وعدد الأيام لا يتجاوز 90.");
     return;
   }
-  if (lessonCount < completedTasks.length) {
+  // لا نحذف أي درس مكتمل عند تقليل العدد
+  const completedBeyondLimit = allTasks
+    .slice(lessonCount)
+    .some(task => task.completed);
+  if (completedBeyondLimit) {
     alert(
-      "عدد الدروس أقل من المهام المكتملة. زيدي عدد الدروس للحفاظ على إنجازاتك."
+      "عدد الدروس أقل من موضع بعض المهام المكتملة. زيدي عدد الدروس للحفاظ على إنجازاتك."
     );
     return;
   }
-  const updatedTasks = [...completedTasks];
-  const pendingNeeded = lessonCount - completedTasks.length;
-  updatedTasks.push(
-    ...pendingTasks.slice(0, pendingNeeded)
-  );
+  // الاحتفاظ بالدروس الموجودة حسب ترتيبها
+  const updatedTasks = allTasks.slice(0, lessonCount);
+  // إضافة دروس جديدة إذا زاد العدد
   while (updatedTasks.length < lessonCount) {
     updatedTasks.push({
       id: makeId(),
@@ -499,16 +528,15 @@ plansList.addEventListener("click", async event => {
       completed: false
     });
   }
-  const updatedDays = Array.from(
-    { length: dayCount },
-    (_, index) => ({
-      day: index + 1,
-      tasks: []
-    })
-  );
+  // إعادة تسمية الدروس بالتسلسل
   updatedTasks.forEach((task, index) => {
-    updatedDays[index % dayCount].tasks.push(task);
+    task.title = `الدرس ${index + 1}`;
   });
+  // توزيع متتابع على الأيام
+  const updatedDays = distributeTasksInOrder(
+    updatedTasks,
+    dayCount
+  );
   button.disabled = true;
   const { error } = await db
     .from("plans")
