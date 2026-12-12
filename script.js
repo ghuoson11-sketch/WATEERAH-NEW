@@ -366,18 +366,7 @@ function renderPlans() {
   document.getElementById("progressPercent").textContent =
     `${percentage}%`;
 
-  const plant = document.getElementById("plantLevel");
-
-  if (percentage === 100 && totalTasks > 0) {
-    plant.textContent = "نبتتك أصبحت مزهرة! 🌸";
-  } else if (percentage >= 50) {
-    plant.textContent = "نبتتك تنمو بشكل رائع! 🌿";
-  } else if (percentage > 0) {
-    plant.textContent = "نبتتك بدأت تنمو! 🌱";
-  } else {
-    plant.textContent = "بداية رحلتك";
-  }
-}
+  
 
 // =====================================
 // تحديث إنجاز المهام
@@ -427,6 +416,24 @@ async function savePlan(plan) {
   }
 
   renderPlans();
+  const plant = document.getElementById("plantLevel");
+const plantIcon = document.querySelector(".plant-icon");
+if (percentage === 100 && totalTasks > 0) {
+  plant.textContent = "أصبحت نبتتك مزهرة! إنجاز رائع 🎉";
+  plantIcon.textContent = "🌸";
+} else if (percentage >= 75) {
+  plant.textContent = "اقتربتِ من هدفك! نبتتك مزدهرة 🌳";
+  plantIcon.textContent = "🌳";
+} else if (percentage >= 50) {
+  plant.textContent = "نبتتك تنمو بقوة! استمري 🌿";
+  plantIcon.textContent = "🌿";
+} else if (percentage > 0) {
+  plant.textContent = "نبتتك بدأت تنمو! 🌱";
+  plantIcon.textContent = "🌱";
+} else {
+  plant.textContent = "ابدئي إنجاز مهامك لتنمو نبتتك ✨";
+  plantIcon.textContent = "🌰";
+}
 }
 
 // =====================================
