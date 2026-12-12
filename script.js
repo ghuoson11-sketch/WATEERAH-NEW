@@ -1,24 +1,16 @@
-
 // =====================================
 // وَتيرة | WATEERAH
 // Supabase connection
 // =====================================
-
-// ضعي رابط مشروعك هنا بين علامتي التنصيص
 const SUPABASE_URL = "https://mhfkuhlfbxumiinmwuvm.supabase.co";
-
-// ضعي Publishable Key هنا بين علامتي التنصيص
 const SUPABASE_KEY = "sb_publishable_iDNiTWkCTvuyH3kUs1SDrQ_0mRiIOSr";
-
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
-
 // =====================================
 // عناصر الصفحة
 // =====================================
-
 const authSection = document.getElementById("authSection");
 const dashboard = document.getElementById("dashboard");
 const authForm = document.getElementById("authForm");
@@ -29,24 +21,19 @@ const authSubmit = document.getElementById("authSubmit");
 const switchAuth = document.getElementById("switchAuth");
 const switchLabel = document.getElementById("switchLabel");
 const googleBtn = document.getElementById("googleBtn");
-
 const planForm = document.getElementById("planForm");
 const plansList = document.getElementById("plansList");
 const planMessage = document.getElementById("planMessage");
-
 let isSignup = false;
 let currentUser = null;
 let plans = [];
-
 // =====================================
 // رسائل آمنة
 // =====================================
-
 function showMessage(element, message, isError = false) {
   element.textContent = message;
   element.style.color = isError ? "#c0392b" : "#167bc4";
 }
-
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -56,69 +43,53 @@ function escapeHTML(value) {
     "'": "&#039;"
   })[character]);
 }
-
 function makeId() {
   return crypto.randomUUID
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random()}`;
 }
-
 // =====================================
 // التبديل بين الدخول وإنشاء الحساب
 // =====================================
-
 switchAuth.addEventListener("click", () => {
   isSignup = !isSignup;
-
   authTitle.textContent = isSignup
     ? "إنشاء حساب جديد"
     : "أهلًا بك في وَتيرة";
-
   authDescription.textContent = isSignup
     ? "أنشئ حسابك وابدأ رحلتك الدراسية."
     : "سجّل دخولك وابدأ بتنظيم أهدافك.";
-
   authSubmit.textContent = isSignup
     ? "إنشاء الحساب"
     : "تسجيل الدخول";
-
   switchLabel.textContent = isSignup
     ? "لديك حساب بالفعل؟"
     : "ليس لديك حساب؟";
-
   switchAuth.textContent = isSignup
     ? "تسجيل الدخول"
     : "إنشاء حساب";
-
   showMessage(authMessage, "");
 });
-
 // =====================================
 // تسجيل الدخول وإنشاء الحساب
 // =====================================
-
 authForm.addEventListener("submit", async event => {
   event.preventDefault();
-
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-
   authSubmit.disabled = true;
   showMessage(authMessage, "جارٍ تنفيذ الطلب...");
-
   try {
     if (isSignup) {
       const { data, error } = await db.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: window.location.origin +
-            window.location.pathname
+          emailRedirectTo:
+            window.location.origin + window.location.pathname
         }
       });
-
       if (error) throw error;
-
       if (data.session) {
         showMessage(authMessage, "تم إنشاء الحساب بنجاح!");
       } else {
@@ -127,49 +98,39 @@ authForm.addEventListener("submit", async event => {
           "تم إنشاء الحساب. تحقّق من بريدك الإلكتروني لتأكيده، ثم سجّل الدخول."
         );
       }
-
     } else {
       const { error } = await db.auth.signInWithPassword({
         email,
         password
       });
-
       if (error) throw error;
-
       showMessage(authMessage, "تم تسجيل الدخول بنجاح!");
     }
-
   } catch (error) {
     showMessage(authMessage, error.message, true);
   } finally {
     authSubmit.disabled = false;
   }
 });
-
 // =====================================
 // تسجيل الدخول باستخدام Google
 // =====================================
-
 googleBtn.addEventListener("click", async () => {
   showMessage(authMessage, "جارٍ الاتصال بـ Google...");
-
   const { error } = await db.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: window.location.origin +
-        window.location.pathname
+      redirectTo:
+        window.location.origin + window.location.pathname
     }
   });
-
   if (error) {
     showMessage(authMessage, error.message, true);
   }
 });
-
 // =====================================
 // متابعة حالة المستخدم
 // =====================================
-
 db.auth.onAuthStateChange((event, session) => {
   setTimeout(() => {
     if (session?.user) {
@@ -182,73 +143,55 @@ db.auth.onAuthStateChange((event, session) => {
     }
   }, 0);
 });
-
 async function showDashboard() {
   authSection.hidden = true;
   dashboard.hidden = false;
-
   await loadPlans();
 }
-
 function showAuth() {
   authSection.hidden = false;
   dashboard.hidden = true;
 }
-
 // =====================================
 // تسجيل الخروج
 // =====================================
-
 document.getElementById("logoutBtn")
   .addEventListener("click", async () => {
     const { error } = await db.auth.signOut();
-
     if (error) {
       alert(error.message);
     }
   });
-
 // =====================================
 // جلب الخطط الخاصة بالمستخدم
 // =====================================
-
 async function loadPlans() {
   if (!currentUser) return;
-
   const { data, error } = await db
     .from("plans")
     .select("*")
     .order("created_at", { ascending: false });
-
   if (error) {
     showMessage(planMessage, error.message, true);
     return;
   }
-
   plans = data || [];
   renderPlans();
 }
-
 // =====================================
 // إنشاء خطة دراسية
 // =====================================
-
 planForm.addEventListener("submit", async event => {
   event.preventDefault();
-
   if (!currentUser) return;
-
   const title = document.getElementById("planTitle")
     .value.trim();
-
   const lessonCount = Number(
     document.getElementById("lessons").value
   );
-
   const dayCount = Number(
     document.getElementById("days").value
   );
-
   if (
     !title ||
     !Number.isInteger(lessonCount) ||
@@ -257,71 +200,66 @@ planForm.addEventListener("submit", async event => {
     dayCount < 1 ||
     dayCount > 90
   ) {
-    showMessage(planMessage, "تأكدي من إدخال البيانات بشكل صحيح.", true);
+    showMessage(
+      planMessage,
+      "تأكدي من إدخال البيانات بشكل صحيح.",
+      true
+    );
     return;
   }
-
-  const days = Array.from({ length: dayCount }, (_, index) => ({
-    day: index + 1,
-    tasks: []
-  }));
-
+  const days = Array.from(
+    { length: dayCount },
+    (_, index) => ({
+      day: index + 1,
+      tasks: []
+    })
+  );
   for (let i = 0; i < lessonCount; i++) {
-    const dayIndex = i % dayCount;
-
-    days[dayIndex].tasks.push({
+    days[i % dayCount].tasks.push({
       id: makeId(),
       title: `الدرس ${i + 1}`,
       completed: false
     });
   }
-
-  const planData = { days };
-
   showMessage(planMessage, "جارٍ حفظ خطتك...");
-
   const { error } = await db
     .from("plans")
     .insert({
       user_id: currentUser.id,
       title,
-      plan_data: planData
+      plan_data: { days }
     });
-
   if (error) {
     showMessage(planMessage, error.message, true);
     return;
   }
-
   planForm.reset();
-  showMessage(planMessage, "تم إنشاء خطتك وحفظها بنجاح! ✨");
-
+  showMessage(
+    planMessage,
+    "تم إنشاء خطتك وحفظها بنجاح! ✨"
+  );
   await loadPlans();
 });
-
 // =====================================
-// عرض الخطط والمهام
+// عرض الخطط والإحصائيات والنبتة
 // =====================================
-
 function renderPlans() {
   plansList.innerHTML = "";
-
   let totalTasks = 0;
   let completedTasks = 0;
-
   plans.forEach(plan => {
     const days = plan.plan_data?.days || [];
-
     let taskHTML = "";
-
     days.forEach(day => {
+      const tasks = day.tasks || [];
       taskHTML += `
         <div class="day-group">
           <h4>اليوم ${day.day}</h4>
-          ${day.tasks.map(task => {
+          ${tasks.map(task => {
             totalTasks++;
-            if (task.completed) completedTasks++;
-
+            if (task.completed) {
+              completedTasks++;
+            }
             return `
               <label class="task-row">
                 <input
@@ -337,69 +275,88 @@ function renderPlans() {
         </div>
       `;
     });
-
     const planElement = document.createElement("article");
     planElement.className = "plan-item";
-
     planElement.innerHTML = `
       <h3>${escapeHTML(plan.title)}</h3>
       ${taskHTML}
-      <button
-        type="button"
-        class="primary-btn rescue-btn"
-        data-rescue="${escapeHTML(plan.id)}"
-      >
-        أنقذ خطتي ✨
-      </button>
+      <div class="plan-actions">
+        <button
+          type="button"
+          class="primary-btn rescue-btn"
+          data-rescue="${escapeHTML(plan.id)}"
+        >
+          أنقذ خطتي ✨
+        </button>
+        <button
+          type="button"
+          class="edit-plan-btn"
+          data-edit="${escapeHTML(plan.id)}"
+        >
+          تعديل الخطة ✏️
+        </button>
+        <button
+          type="button"
+          class="delete-plan-btn"
+          data-delete="${escapeHTML(plan.id)}"
+        >
+          حذف الخطة 🗑️
+        </button>
+      </div>
     `;
-
     plansList.appendChild(planElement);
   });
-
-  document.getElementById("plansCount").textContent = plans.length;
-  document.getElementById("completedCount").textContent = completedTasks;
-
+  document.getElementById("plansCount").textContent =
+    plans.length;
+  document.getElementById("completedCount").textContent =
+    completedTasks;
   const percentage = totalTasks
     ? Math.round(completedTasks / totalTasks * 100)
     : 0;
-
   document.getElementById("progressPercent").textContent =
     `${percentage}%`;
-
-  
-
+  // نمو نبتة الإنجاز
+  const plant = document.getElementById("plantLevel");
+  const plantIcon = document.querySelector(".plant-icon");
+  if (percentage === 100 && totalTasks > 0) {
+    plant.textContent = "أصبحت نبتتك مزهرة! إنجاز رائع 🎉";
+    plantIcon.textContent = "🌸";
+  } else if (percentage >= 75) {
+    plant.textContent = "اقتربتِ من هدفك! نبتتك مزدهرة 🌳";
+    plantIcon.textContent = "🌳";
+  } else if (percentage >= 50) {
+    plant.textContent = "نبتتك تنمو بقوة! استمري 🌿";
+    plantIcon.textContent = "🌿";
+  } else if (percentage > 0) {
+    plant.textContent = "نبتتك بدأت تنمو! 🌱";
+    plantIcon.textContent = "🌱";
+  } else {
+    plant.textContent = "ابدئي إنجاز مهامك لتنمو نبتتك ✨";
+    plantIcon.textContent = "🌰";
+  }
+}
 // =====================================
 // تحديث إنجاز المهام
 // =====================================
-
 plansList.addEventListener("change", async event => {
   const checkbox = event.target;
-
   if (!checkbox.matches('input[type="checkbox"]')) return;
-
   const plan = plans.find(
     item => item.id === checkbox.dataset.plan
   );
-
   if (!plan) return;
-
   const days = plan.plan_data?.days || [];
-
   const task = days
-    .flatMap(day => day.tasks)
+    .flatMap(day => day.tasks || [])
     .find(item => item.id === checkbox.dataset.task);
-
   if (!task) return;
-
   task.completed = checkbox.checked;
-
+  checkbox.disabled = true;
   await savePlan(plan);
 });
-
 // =====================================
 // حفظ تحديث الخطة
 // =====================================
-
 async function savePlan(plan) {
   const { error } = await db
     .from("plans")
@@ -407,108 +364,178 @@ async function savePlan(plan) {
       plan_data: plan.plan_data,
       updated_at: new Date().toISOString()
     })
-    .eq("id", plan.id);
-
+    .eq("id", plan.id)
+    .eq("user_id", currentUser.id);
   if (error) {
     alert("تعذر حفظ التغيير: " + error.message);
     await loadPlans();
-    return;
+    return false;
   }
-
-  renderPlans();
-  const plant = document.getElementById("plantLevel");
-const plantIcon = document.querySelector(".plant-icon");
-if (percentage === 100 && totalTasks > 0) {
-  plant.textContent = "أصبحت نبتتك مزهرة! إنجاز رائع 🎉";
-  plantIcon.textContent = "🌸";
-} else if (percentage >= 75) {
-  plant.textContent = "اقتربتِ من هدفك! نبتتك مزدهرة 🌳";
-  plantIcon.textContent = "🌳";
-} else if (percentage >= 50) {
-  plant.textContent = "نبتتك تنمو بقوة! استمري 🌿";
-  plantIcon.textContent = "🌿";
-} else if (percentage > 0) {
-  plant.textContent = "نبتتك بدأت تنمو! 🌱";
-  plantIcon.textContent = "🌱";
-} else {
-  plant.textContent = "ابدئي إنجاز مهامك لتنمو نبتتك ✨";
-  plantIcon.textContent = "🌰";
+  await loadPlans();
+  return true;
 }
-}
-
 // =====================================
 // ميزة أنقذ خطتي
-// إعادة توزيع الدروس غير المكتملة
 // =====================================
-
 plansList.addEventListener("click", async event => {
   const button = event.target.closest("[data-rescue]");
-
   if (!button) return;
-
   const plan = plans.find(
     item => item.id === button.dataset.rescue
   );
-
   if (!plan) return;
-
   const days = plan.plan_data?.days || [];
-
+  if (!days.length) return;
   const pendingTasks = days.flatMap(day =>
-    day.tasks.filter(task => !task.completed)
+    (day.tasks || []).filter(task => !task.completed)
   );
-
   if (!pendingTasks.length) {
     alert("رائع! أنجزتِ جميع مهام هذه الخطة. 🎉");
     return;
   }
-
   const completedByDay = days.map(day =>
-    day.tasks.filter(task => task.completed)
+    (day.tasks || []).filter(task => task.completed)
   );
-
-  const dayCount = days.length;
-
   const updatedDays = days.map((day, index) => ({
     day: index + 1,
     tasks: [...completedByDay[index]]
   }));
-
   pendingTasks.forEach((task, index) => {
-    const targetDay = index % dayCount;
-    updatedDays[targetDay].tasks.push(task);
+    updatedDays[index % updatedDays.length].tasks.push(task);
   });
-
   plan.plan_data.days = updatedDays;
-
   button.disabled = true;
-  await savePlan(plan);
+  const saved = await savePlan(plan);
+  if (!saved) button.disabled = false;
 });
-
 // =====================================
-// تشغيل التطبيق
+// حذف خطة دراسية
 // =====================================
-
-(async function initializeApp() {
+plansList.addEventListener("click", async event => {
+  const button = event.target.closest("[data-delete]");
+  if (!button) return;
+  const planId = button.dataset.delete;
+  const confirmed = confirm(
+    "هل أنتِ متأكدة من حذف هذه الخطة؟ لا يمكن التراجع عن الحذف."
+  );
+  if (!confirmed) return;
+  button.disabled = true;
+  const { error } = await db
+    .from("plans")
+    .delete()
+    .eq("id", planId)
+    .eq("user_id", currentUser.id);
+  if (error) {
+    alert("تعذر حذف الخطة: " + error.message);
+    button.disabled = false;
+    return;
+  }
+  await loadPlans();
+});
+// =====================================
+// تعديل خطة دراسية
+// =====================================
+plansList.addEventListener("click", async event => {
+  const button = event.target.closest("[data-edit]");
+  if (!button) return;
+  const plan = plans.find(
+    item => item.id === button.dataset.edit
+  );
+  if (!plan) return;
+  const oldDays = plan.plan_data?.days || [];
+  const allTasks = oldDays.flatMap(day => day.tasks || []);
+  const completedTasks = allTasks.filter(
+    task => task.completed
+  );
+  const pendingTasks = allTasks.filter(
+    task => !task.completed
+  );
+  const newTitle = prompt(
+    "اكتبي اسم الخطة:",
+    plan.title
+  );
+  if (newTitle === null) return;
+  if (!newTitle.trim()) {
+    alert("اكتبي اسمًا للخطة.");
+    return;
+  }
+  const lessonInput = prompt(
+    "كم عدد الدروس؟",
+    allTasks.length
+  );
+  if (lessonInput === null) return;
+  const lessonCount = Number(lessonInput);
+  const dayInput = prompt(
+    "كم عدد أيام الخطة؟",
+    oldDays.length
+  );
+  if (dayInput === null) return;
+  const dayCount = Number(dayInput);
   if (
-    SUPABASE_URL.includes("ضعي_") ||
-    SUPABASE_KEY.includes("ضعي_")
+    !Number.isInteger(lessonCount) ||
+    !Number.isInteger(dayCount) ||
+    lessonCount < 1 ||
+    dayCount < 1 ||
+    dayCount > 90
   ) {
-    showMessage(
-      authMessage,
-      "أضيفي رابط Supabase وPublishable Key أولًا.",
-      true
+    alert("تأكدي من إدخال أعداد صحيحة، وعدد الأيام لا يتجاوز 90.");
+    return;
+  }
+  if (lessonCount < completedTasks.length) {
+    alert(
+      "عدد الدروس أقل من المهام المكتملة. زيدي عدد الدروس للحفاظ على إنجازاتك."
     );
     return;
   }
-
+  const updatedTasks = [...completedTasks];
+  const pendingNeeded = lessonCount - completedTasks.length;
+  updatedTasks.push(
+    ...pendingTasks.slice(0, pendingNeeded)
+  );
+  while (updatedTasks.length < lessonCount) {
+    updatedTasks.push({
+      id: makeId(),
+      title: `الدرس ${updatedTasks.length + 1}`,
+      completed: false
+    });
+  }
+  const updatedDays = Array.from(
+    { length: dayCount },
+    (_, index) => ({
+      day: index + 1,
+      tasks: []
+    })
+  );
+  updatedTasks.forEach((task, index) => {
+    updatedDays[index % dayCount].tasks.push(task);
+  });
+  button.disabled = true;
+  const { error } = await db
+    .from("plans")
+    .update({
+      title: newTitle.trim(),
+      plan_data: { days: updatedDays },
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", plan.id)
+    .eq("user_id", currentUser.id);
+  if (error) {
+    alert("تعذر تعديل الخطة: " + error.message);
+    button.disabled = false;
+    return;
+  }
+  alert("تم تعديل خطتك بنجاح! ✨");
+  await loadPlans();
+});
+// =====================================
+// تشغيل التطبيق
+// =====================================
+(async function initializeApp() {
   const { data, error } = await db.auth.getSession();
-
   if (error) {
     showMessage(authMessage, error.message, true);
     return;
   }
-
   if (data.session?.user) {
     currentUser = data.session.user;
     await showDashboard();
