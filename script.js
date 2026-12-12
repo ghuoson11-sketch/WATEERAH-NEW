@@ -92,7 +92,9 @@ function isPlanCompleted(plan) {
   const tasks = (plan.plan_data?.days || [])
     .flatMap(day => day.tasks || []);
   return tasks.length > 0 &&
-    tasks.every(task => task.completed === true);
+    tasks.every(task =>
+      task.completed === true || task.completed === "true"
+    );
 }
 // =====================================
 // التبديل بين الدخول وإنشاء الحساب
