@@ -496,29 +496,83 @@ async function savePlan(plan) {
 plansList.addEventListener("click", async event => {
   const button = event.target.closest("[data-rescue]");
   if (!button) return;
+
   const plan = plans.find(
     item => item.id === button.dataset.rescue
   );
   if (!plan) return;
+
   const days = plan.plan_data?.days || [];
   if (!days.length) return;
-  const allTasks = sortTasksByLessonNumber(
-    days.flatMap(day => day.tasks || [])
+
+  // تحديد أول يوم توجد فيه مهام غير مكتملة
+  const firstRemainingIndex = days.findIndex(day =>
+    (day.tasks || []).some(task => !task.completed)
   );
-  if (!allTasks.some(task => !task.completed)) {
+
+  if (firstRemainingIndex === -1) {
     alert("رائع! أنجزتِ جميع مهام هذه الخطة. 🎉");
     return;
   }
-  plan.plan_data.days = distributeTasksInOrder(
-    allTasks,
-    days.length
+
+  // الاحتفاظ بالمهام المكتملة
+  const completedByDay = days.map(day =>
+    (day.tasks || []).filter(task => task.completed)
   );
+
+  // جمع المهام غير المكتملة بالترتيب
+  const remainingTasks = sortTasksByLessonNumber(
+    days.flatMap(day =>
+      (day.tasks || []).filter(task => !task.completed)
+    )
+  );
+
+  // حساب الأيام المتبقية
+  const remainingDayCount =
+    days.length - firstRemainingIndex;
+
+  // إعادة توزيع المهام غير المكتملة
+  const redistributed = distributeTasksInOrder(
+    remainingTasks,
+    remainingDayCount
+  );
+
+  // دمج المهام المكتملة مع التوزيع الجديد
+  const updatedDays = days.map((day, index) => {
+    if (index < firstRemainingIndex) {
+      return {
+        ...day,
+        tasks: completedByDay[index]
+      };
+    }
+
+    const newTasks =
+      redistributed[index - firstRemainingIndex].tasks;
+
+    return {
+      ...day,
+      tasks: [
+        ...completedByDay[index],
+        ...newTasks
+      ].sort((a, b) =>
+        getLessonNumber(a) - getLessonNumber(b)
+      )
+    };
+  });
+
+  plan.plan_data.days = updatedDays;
+
   button.disabled = true;
+
   const saved = await savePlan(plan);
-  if (!saved) {
+
+  if (saved) {
+    alert("تم إنقاذ خطتك وإعادة توزيع الدروس المتبقية! ✨");
+  } else {
     button.disabled = false;
   }
 });
+
 // =====================================
 // حذف خطة دراسية
 // =====================================
