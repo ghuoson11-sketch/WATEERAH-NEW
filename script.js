@@ -316,13 +316,9 @@ planForm.addEventListener("submit", async event => {
 // =====================================
 function renderPlans() {
   plansList.innerHTML = "";
-  const activePlans = plans.filter(
-    plan => !isPlanCompleted(plan)
-  );
-  const completedPlans = plans.filter(
-    plan => isPlanCompleted(plan)
-  );
-  // عرض الخطط غير المكتملة فقط
+  const activePlans = plans.filter(plan => !isPlanCompleted(plan));
+  const completedPlans = plans.filter(plan => isPlanCompleted(plan));
+  // عرض الخطط غير المكتملة
   activePlans.forEach(plan => {
     const days = plan.plan_data?.days || [];
     let taskHTML = "";
@@ -351,32 +347,22 @@ function renderPlans() {
       <h3>${escapeHTML(plan.title)}</h3>
       ${taskHTML}
       <div class="plan-actions">
-        <button
-          type="button"
-          class="primary-btn rescue-btn"
-          data-rescue="${escapeHTML(plan.id)}"
-        >
+        <button type="button" class="primary-btn rescue-btn"
+          data-rescue="${escapeHTML(plan.id)}">
           أنقذ خطتي ✨
         </button>
-        <button
-          type="button"
-          class="edit-plan-btn"
-          data-edit="${escapeHTML(plan.id)}"
-        >
+        <button type="button" class="edit-plan-btn"
+          data-edit="${escapeHTML(plan.id)}">
           تعديل الخطة ✏️
         </button>
-        <button
-          type="button"
-          class="delete-plan-btn"
-          data-delete="${escapeHTML(plan.id)}"
-        >
+        <button type="button" class="delete-plan-btn"
+          data-delete="${escapeHTML(plan.id)}">
           حذف الخطة 🗑️
         </button>
       </div>
     `;
     plansList.appendChild(planElement);
   });
-  // رسالة عند عدم وجود خطط نشطة
   if (activePlans.length === 0) {
     plansList.innerHTML = `
       <p class="empty-plans">
@@ -384,34 +370,46 @@ function renderPlans() {
       </p>
     `;
   }
-  // حساب الإحصائيات من جميع الخطط
+  // عرض الإنجازات
+  let completedSection = document.getElementById("completedPlansList");
+  if (!completedSection) {
+    completedSection = document.createElement("div");
+    completedSection.id = "completedPlansList";
+    document.getElementById("achievementsSection").appendChild(completedSection);
+  }
+  completedSection.innerHTML = `
+    <h3>خططي المكتملة 🏆</h3>
+    ${
+      completedPlans.length
+        ? completedPlans.map(plan => `
+            <div class="completed-plan">
+              <strong>${escapeHTML(plan.title)}</strong>
+              <span>مكتملة 100% 🏆</span>
+            </div>
+          `).join("")
+        : `<p>لم تكتمل أي خطة بعد، إنجازك القادم بانتظارك 🌱</p>`
+    }
+  `;
+  // حساب الإحصائيات
   const allTasks = plans.flatMap(plan =>
-    (plan.plan_data?.days || [])
-      .flatMap(day => day.tasks || [])
+    (plan.plan_data?.days || []).flatMap(day => day.tasks || [])
   );
   const totalTasks = allTasks.length;
-  const completedTasks = allTasks.filter(
-    task => task.completed
-  ).length;
+  const completedTasks = allTasks.filter(task => task.completed).length;
   const percentage = totalTasks
     ? Math.round(completedTasks / totalTasks * 100)
     : 0;
-  document.getElementById("plansCount").textContent =
-    activePlans.length;
-  document.getElementById("completedCount").textContent =
-    completedTasks;
-  document.getElementById("progressPercent").textContent =
-    `${percentage}%`;
-  // =====================================
-  // نمو نبتة الإنجاز
-  // =====================================
+  document.getElementById("plansCount").textContent = activePlans.length;
+  document.getElementById("completedCount").textContent = completedTasks;
+  document.getElementById("progressPercent").textContent = `${percentage}%`;
+  // نمو النبتة
   const plant = document.getElementById("plantLevel");
   const plantIcon = document.querySelector(".plant-icon");
   if (percentage === 100 && totalTasks > 0) {
     plant.textContent = "أصبحت نبتتك مزهرة! إنجاز رائع 🎉";
     plantIcon.textContent = "🌸";
   } else if (percentage >= 75) {
-    plant.textContent = "اقتربتِ من هدفك! نبتتك مزدهرة 🌳";
+    plant.textContent = "اقتربت من هدفك! نبتتك مزدهرة 🌳";
     plantIcon.textContent = "🌳";
   } else if (percentage >= 50) {
     plant.textContent = "نبتتك تنمو بقوة! استمري 🌿";
@@ -423,6 +421,7 @@ function renderPlans() {
     plant.textContent = "ابدئي إنجاز مهامك لتنمو نبتتك ✨";
     plantIcon.textContent = "🌰";
   }
+}
   // =====================================
   // عرض الخطط المكتملة في الإنجازات
   // =====================================
