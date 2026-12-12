@@ -3,7 +3,6 @@
 // Supabase connection
 // =====================================
 const SUPABASE_URL = "https://mhfkuhlfbxumiinmwuvm.supabase.co";
-// ضعي مفتاح Publishable Key الحالي كما هو
 const SUPABASE_KEY = "sb_publishable_iDNiTWkCTvuyH3kUs1SDrQ_0mRiIOSr";
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -93,7 +92,8 @@ function isPlanCompleted(plan) {
     .flatMap(day => day.tasks || []);
   return tasks.length > 0 &&
     tasks.every(task =>
-      task.completed === true || task.completed === "true"
+      task.completed === true ||
+      task.completed === "true"
     );
 }
 // =====================================
@@ -165,14 +165,16 @@ authForm.addEventListener("submit", async event => {
 // =====================================
 googleBtn.addEventListener("click", async () => {
   showMessage(authMessage, "جارٍ الاتصال بـ Google...");
-  const { error } = await db.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo:
-        window.location.origin + window.location.pathname
-    }
-  });
-  if (error) {
+  try {
+    const { error } = await db.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo:
+          window.location.origin + window.location.pathname
+      }
+    });
+    if (error) throw error;
+  } catch (error) {
     showMessage(authMessage, error.message, true);
   }
 });
@@ -211,20 +213,21 @@ document.getElementById("logoutBtn")
     }
   });
 // =====================================
-// جلب الخطط وترتيب القديمة
+// جلب الخطط
 // =====================================
 async function loadPlans() {
   if (!currentUser) return;
   const { data, error } = await db
     .from("plans")
     .select("*")
+    .eq("user_id", currentUser.id)
     .order("created_at", { ascending: false });
   if (error) {
     showMessage(planMessage, error.message, true);
     return;
   }
   plans = data || [];
-  // إصلاح ترتيب الخطط القديمة وحفظ الترتيب الجديد
+  // ترتيب الدروس القديمة مع الحفاظ على إنجازاتها
   for (const plan of plans) {
     const oldDays = plan.plan_data?.days || [];
     const allTasks = sortTasksByLessonNumber(
@@ -318,8 +321,12 @@ planForm.addEventListener("submit", async event => {
 // =====================================
 function renderPlans() {
   plansList.innerHTML = "";
-  const activePlans = plans.filter(plan => !isPlanCompleted(plan));
-  const completedPlans = plans.filter(plan => isPlanCompleted(plan));
+  const activePlans = plans.filter(
+    plan => !isPlanCompleted(plan)
+  );
+  const completedPlans = plans.filter(
+    plan => isPlanCompleted(plan)
+  );
   // عرض الخطط غير المكتملة
   activePlans.forEach(plan => {
     const days = plan.plan_data?.days || [];
@@ -349,16 +356,25 @@ function renderPlans() {
       <h3>${escapeHTML(plan.title)}</h3>
       ${taskHTML}
       <div class="plan-actions">
-        <button type="button" class="primary-btn rescue-btn"
-          data-rescue="${escapeHTML(plan.id)}">
+        <button
+          type="button"
+          class="primary-btn rescue-btn"
+          data-rescue="${escapeHTML(plan.id)}"
+        >
           أنقذ خطتي ✨
         </button>
-        <button type="button" class="edit-plan-btn"
-          data-edit="${escapeHTML(plan.id)}">
+        <button
+          type="button"
+          class="edit-plan-btn"
+          data-edit="${escapeHTML(plan.id)}"
+        >
           تعديل الخطة ✏️
         </button>
-        <button type="button" class="delete-plan-btn"
-          data-delete="${escapeHTML(plan.id)}">
+        <button
+          type="button"
+          class="delete-plan-btn"
+          data-delete="${escapeHTML(plan.id)}"
+        >
           حذف الخطة 🗑️
         </button>
       </div>
@@ -372,12 +388,15 @@ function renderPlans() {
       </p>
     `;
   }
-  // عرض الإنجازات
-  let completedSection = document.getElementById("completedPlansList");
+  // عرض الخطط المكتملة
+  let completedSection =
+    document.getElementById("completedPlansList");
   if (!completedSection) {
     completedSection = document.createElement("div");
     completedSection.id = "completedPlansList";
-    document.getElementById("achievementsSection").appendChild(completedSection);
+    document
+      .getElementById("achievementsSection")
+      .appendChild(completedSection);
   }
   completedSection.innerHTML = `
     <h3>خططي المكتملة 🏆</h3>
@@ -394,17 +413,25 @@ function renderPlans() {
   `;
   // حساب الإحصائيات
   const allTasks = plans.flatMap(plan =>
-    (plan.plan_data?.days || []).flatMap(day => day.tasks || [])
+    (plan.plan_data?.days || [])
+      .flatMap(day => day.tasks || [])
   );
   const totalTasks = allTasks.length;
-  const completedTasks = allTasks.filter(task => task.completed).length;
+  const completedTasks = allTasks.filter(
+    task =>
+      task.completed === true ||
+      task.completed === "true"
+  ).length;
   const percentage = totalTasks
     ? Math.round(completedTasks / totalTasks * 100)
     : 0;
-  document.getElementById("plansCount").textContent = activePlans.length;
-  document.getElementById("completedCount").textContent = completedTasks;
-  document.getElementById("progressPercent").textContent = `${percentage}%`;
-  // نمو النبتة
+  document.getElementById("plansCount").textContent =
+    activePlans.length;
+  document.getElementById("completedCount").textContent =
+    completedTasks;
+  document.getElementById("progressPercent").textContent =
+    `${percentage}%`;
+  // نمو نبتة الإنجاز
   const plant = document.getElementById("plantLevel");
   const plantIcon = document.querySelector(".plant-icon");
   if (percentage === 100 && totalTasks > 0) {
@@ -423,32 +450,6 @@ function renderPlans() {
     plant.textContent = "ابدئي إنجاز مهامك لتنمو نبتتك ✨";
     plantIcon.textContent = "🌰";
   }
-}
-  // =====================================
-  // عرض الخطط المكتملة في الإنجازات
-  // =====================================
-  const achievementsSection =
-    document.getElementById("achievementsSection");
-  let completedList =
-    document.getElementById("completedPlansList");
-  if (!completedList) {
-    completedList = document.createElement("div");
-    completedList.id = "completedPlansList";
-    achievementsSection.appendChild(completedList);
-  }
-  completedList.innerHTML = `
-    <h3>خططي المكتملة 🏆</h3>
-    ${
-      completedPlans.length
-        ? completedPlans.map(plan => `
-            <div class="completed-plan">
-              <span>${escapeHTML(plan.title)}</span>
-              <strong>مكتملة 100% 🏆</strong>
-            </div>
-          `).join("")
-        : `<p>لا توجد خطط مكتملة حتى الآن.</p>`
-    }
-  `;
 }
 // =====================================
 // تحديث إنجاز المهام
@@ -633,15 +634,17 @@ plansList.addEventListener("click", async event => {
 // تشغيل التطبيق
 // =====================================
 (async function initializeApp() {
-  const { data, error } = await db.auth.getSession();
-  if (error) {
+  try {
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    if (data.session?.user) {
+      currentUser = data.session.user;
+      await showDashboard();
+    } else {
+      showAuth();
+    }
+  } catch (error) {
     showMessage(authMessage, error.message, true);
-    return;
-  }
-  if (data.session?.user) {
-    currentUser = data.session.user;
-    await showDashboard();
-  } else {
     showAuth();
   }
 })();
