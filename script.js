@@ -254,7 +254,6 @@ planForm.addEventListener("submit", async event => {
     !Number.isInteger(lessonCount) ||
     !Number.isInteger(dayCount) ||
     lessonCount < 1 ||
-    lessonCount > 200 ||
     dayCount < 1 ||
     dayCount > 90
   ) {
