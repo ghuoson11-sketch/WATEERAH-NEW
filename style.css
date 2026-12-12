@@ -474,33 +474,33 @@ body {
    WATEERAH | Soft Blue Waves Background
 ===================================== */
 
-body {
-  background-color: #f5faff;
+/* WATEERAH - Soft Blue Background */
 
-  background-image:
+html {
+  min-height: 100%;
+  background: #f3f9ff !important;
+}
+
+body {
+  min-height: 100vh !important;
+  background:
     radial-gradient(
-      ellipse at 10% 10%,
-      rgba(137, 195, 255, 0.25),
+      circle at 10% 10%,
+      rgba(137, 195, 255, 0.35),
       transparent 45%
     ),
     radial-gradient(
-      ellipse at 90% 35%,
-      rgba(180, 220, 255, 0.35),
-      transparent 40%
-    ),
-    radial-gradient(
-      ellipse at 20% 90%,
-      rgba(207, 232, 255, 0.6),
+      circle at 90% 40%,
+      rgba(180, 220, 255, 0.4),
       transparent 45%
     ),
     linear-gradient(
       135deg,
-      #f8fcff,
-      #eaf5ff,
-      #ffffff
-    );
+      #f5faff 0%,
+      #e5f2ff 50%,
+      #ffffff 100%
+    ) !important;
 
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  background-size: cover;
+  background-color: #f3f9ff !important;
+  background-attachment: scroll !important;
 }
